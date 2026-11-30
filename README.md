@@ -12,4 +12,4 @@
 
 1. Клонируйте репозиторий:
    ```bash
-   git clone https://github.com/ТВОЙ_НИК/insurance-frontend.git
+   git clone https://github.com/gohefi/site-proto.git
