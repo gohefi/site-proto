@@ -1,14 +1,23 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Banknote, FileCheck2, Loader2, Quote, ShieldCheck, XCircle } from 'lucide-react';
+import { ArrowRight, Banknote, CalendarDays, ChevronDown, FileCheck2, Loader2, Quote, ShieldCheck, XCircle } from 'lucide-react';
 import type { Claim, Policy } from '@/types';
-import { formatMoney } from '@/data';
+import { formatMoney, INSURANCE_EVENTS, PRODUCTS } from '@/data';
 import { Badge, Button, Card, EmptyState } from './ui';
 import { cn } from './ui';
+
+const POLICY_MASCOTS = [
+  '/images/fox-peek.png',
+  '/images/fox-heart.png',
+  '/images/fox-run.png',
+  '/images/fox-thinking.png',
+  '/images/fox-happy.png',
+];
 
 export function PoliciesView({ onGoCatalog }: { onGoCatalog: () => void }) {
   const [policies, setPolicies] = useState<Policy[]>([]);
   const [claims, setClaims] = useState<Claim[]>([]);
   const [loading, setLoading] = useState(true);
+  const [expandedPolicyId, setExpandedPolicyId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -41,7 +50,7 @@ export function PoliciesView({ onGoCatalog }: { onGoCatalog: () => void }) {
       <EmptyState
         eyebrow="Мои полисы"
         title="Пока нечего защищать"
-        text="Добавьте товар в корзину, отметьте «Защитить покупку» и оформите полис — все условия и вердикты будут собраны здесь."
+        text="Добавьте технику в корзину, отметьте защиту и оформите полис — здесь появятся все ваши устройства и страховые случаи."
         image="/images/fox-heart.png"
         imageAlt="Довольный лисёнок с сердечком"
         action={
@@ -53,6 +62,7 @@ export function PoliciesView({ onGoCatalog }: { onGoCatalog: () => void }) {
     );
   }
 
+  const activeCount = policies.filter((policy) => policy.status === 'active').length;
   const claimsByPolicy = new Map<string, Claim[]>();
   claims.forEach((claim) => {
     const list = claimsByPolicy.get(claim.policyId) ?? [];
@@ -61,53 +71,241 @@ export function PoliciesView({ onGoCatalog }: { onGoCatalog: () => void }) {
   });
 
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#3860BA]">Всё под контролем</p>
-          <div className="mt-1 flex flex-wrap items-center gap-3">
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 sm:text-[30px]">Мои полисы</h1>
-            <Badge tone="blue" className="px-3 py-1.5">{policies.length} активных</Badge>
+    <div className="space-y-5 sm:space-y-6">
+      <section className="policies-hero relative overflow-hidden rounded-[30px] border p-5 sm:p-8 lg:p-9">
+        <div className="policies-hero-orbit absolute -right-12 -top-20 h-64 w-64 rounded-full sm:right-6 sm:top-[-5.5rem] sm:h-80 sm:w-80" />
+        <div className="relative z-10 max-w-3xl pr-20 sm:pr-32">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/75 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#3860BA] shadow-sm">
+            <ShieldCheck className="h-3.5 w-3.5" /> ЛисПолис · ваша защита
+          </span>
+          <h1 className="mt-3 text-[26px] font-extrabold leading-[1.1] tracking-tight text-[#112353] sm:text-4xl">
+            Мои страховые полисы
+          </h1>
+          <p className="mt-2 max-w-xl text-sm font-medium leading-relaxed text-slate-600 sm:text-base">
+            Все ваши устройства под защитой — условия и история страховых случаев в одном месте.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/80 px-3 py-1.5 text-xs font-extrabold text-[#247A45] shadow-sm">
+              <span className="h-2 w-2 rounded-full bg-[#36A267]" /> Активных: {activeCount}
+            </span>
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/80 bg-white/80 px-3 py-1.5 text-xs font-extrabold text-[#3860BA] shadow-sm">
+              <FileCheck2 className="h-3.5 w-3.5" /> Полисов: {policies.length}
+            </span>
           </div>
-          <p className="mt-1 text-sm font-medium text-slate-500">Правила, стоимость и история событий — в одном месте.</p>
         </div>
-        <img src="/images/fox-happy.png" alt="Лисёнок радуется активной защите" className="hidden h-24 w-24 shrink-0 object-contain sm:block" loading="lazy" />
+        <img
+          src="/images/fox-happy.png"
+          alt="Лисёнок радуется активной защите"
+          className="absolute -bottom-1 -right-4 z-10 w-28 object-contain drop-shadow-[0_12px_18px_rgba(17,35,83,0.12)] sm:right-3 sm:w-40 lg:right-8 lg:w-48"
+          loading="lazy"
+        />
+      </section>
+
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-extrabold uppercase tracking-[0.16em] text-[#3860BA]">История покупок</p>
+          <h2 className="mt-1 text-xl font-extrabold tracking-tight text-slate-900 sm:text-2xl">Техника под защитой</h2>
+        </div>
+        <span className="text-xs font-semibold text-slate-500">Нажмите «Подробнее», чтобы увидеть условия</span>
       </div>
 
-      {policies.map((policy) => {
-        const policyClaims = claimsByPolicy.get(policy.id) ?? [];
-        return (
-          <Card key={policy.id} className="p-5 sm:p-6">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="flex items-start gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#E9EEFE] text-[#3860BA]">
-                  <FileCheck2 className="h-5 w-5" />
-                </span>
-                <div>
-                  <p className="font-extrabold text-slate-900">{policy.productName}</p>
-                  <p className="mt-0.5 text-xs font-semibold leading-relaxed text-slate-500">
-                    Полис № {policy.id.slice(0, 8).toUpperCase()} · оформлен {new Date(policy.createdAt).toLocaleDateString('ru-RU')} · количество {policy.quantity}
-                  </p>
+      <div className="space-y-4">
+        {policies.map((policy, index) => {
+          const product = PRODUCTS.find((candidate) => candidate.id === policy.productId);
+          const mascot = POLICY_MASCOTS[index % POLICY_MASCOTS.length];
+          const policyClaims = claimsByPolicy.get(policy.id) ?? [];
+          const expanded = expandedPolicyId === policy.id;
+          const expiryDate = getPolicyExpiry(policy.createdAt);
+          const active = policy.status === 'active';
+          const category = product?.category ?? 'Устройство';
+          const theme = getPolicyTheme(category);
+
+          return (
+            <Card key={policy.id} className={cn('policy-card relative overflow-hidden p-4 sm:p-5', theme.card)}>
+              <div className="grid grid-cols-[minmax(0,1fr)_100px] items-center gap-3 sm:grid-cols-[minmax(0,1fr)_184px] sm:gap-5">
+                <div className="relative z-10 flex min-w-0 flex-col self-stretch py-1 sm:py-2">
+                  <div className="flex min-w-0 items-start gap-3 pr-1 sm:gap-4">
+                    <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl sm:h-14 sm:w-14', theme.icon)}>
+                      <ShieldCheck className="h-6 w-6 sm:h-7 sm:w-7" />
+                    </span>
+                    <div className="min-w-0 pt-0.5">
+                      <p className="text-[10px] font-extrabold uppercase tracking-[0.13em] text-slate-500 sm:text-xs">
+                        Защита · {category.toLowerCase()}
+                      </p>
+                      <h3 className="mt-1 text-sm font-extrabold leading-snug text-slate-900 sm:text-lg">
+                        {policy.productName}
+                      </h3>
+                      <p className="mt-1 text-[11px] font-bold text-slate-500 sm:text-xs">
+                        Полис № {policy.id.slice(0, 10).toUpperCase()}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 space-y-2 pl-[3.5rem] sm:mt-5 sm:space-y-2.5 sm:pl-[4.5rem]">
+                    <p className="flex items-center gap-2 text-xs font-bold text-slate-700 sm:text-sm">
+                      <CalendarDays className="h-4 w-4 shrink-0 text-[#3860BA]" />
+                      {expiryDate ? `Действует до ${formatDate(expiryDate)}` : 'Дата окончания не указана'}
+                    </p>
+                    <p className="flex items-center gap-2 text-xs font-bold text-slate-700 sm:text-sm">
+                      <Banknote className="h-4 w-4 shrink-0 text-[#3860BA]" />
+                      Полис · {formatMoney(policy.insurancePrice)}
+                    </p>
+                  </div>
+
+                  <div className="mt-auto flex flex-wrap items-center gap-3 pl-[3.5rem] pt-4 sm:pl-[4.5rem]">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      aria-expanded={expanded}
+                      aria-controls={`policy-details-${policy.id}`}
+                      onClick={() => setExpandedPolicyId(expanded ? null : policy.id)}
+                      className="h-9 rounded-full border-[#3860BA]/60 bg-white/90 px-4 text-[#112353]"
+                    >
+                      {expanded ? 'Свернуть' : 'Подробнее'}
+                      <ChevronDown className={cn('h-4 w-4 transition-transform', expanded && 'rotate-180')} />
+                    </Button>
+                    <span className="hidden text-xs font-semibold text-slate-500 sm:inline">
+                      {policyClaims.length === 0 ? 'Страховых случаев пока нет' : `Случаев: ${policyClaims.length}`}
+                    </span>
+                  </div>
+                </div>
+
+                <div className={cn('policy-art relative aspect-square overflow-hidden rounded-[22px] border border-white/80 shadow-sm sm:rounded-[28px]', theme.art)}>
+                  {product?.image ? (
+                    <img src={product.image} alt="" className="h-full w-full object-cover" loading="lazy" />
+                  ) : (
+                    <div className="flex h-full items-center justify-center text-[#3860BA]"><ShieldCheck className="h-14 w-14" /></div>
+                  )}
+                  <img
+                    src={mascot}
+                    alt=""
+                    className="absolute bottom-0 right-[-4%] z-10 h-[82%] w-[82%] object-contain object-bottom drop-shadow-[0_7px_8px_rgba(17,35,83,0.14)]"
+                    loading="lazy"
+                  />
+                  <div className="absolute bottom-2 left-2 z-20 flex h-8 w-8 items-center justify-center rounded-xl border border-white/80 bg-white/90 text-[#3860BA] shadow-sm sm:bottom-3 sm:left-3 sm:h-10 sm:w-10">
+                    <ShieldCheck className="h-4 w-4 sm:h-5 sm:w-5" />
+                  </div>
                 </div>
               </div>
-              <div className="text-left sm:text-right">
-                <p className="text-sm font-semibold text-slate-500">Устройство: {formatMoney(policy.productPrice)}</p>
-                <p className="text-sm font-extrabold text-[#3860BA]">Полис: {formatMoney(policy.insurancePrice)}</p>
-              </div>
-            </div>
 
-            {policyClaims.length > 0 && (
-              <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
-                {policyClaims.map((claim) => (
-                  <VerdictCard key={claim.id} claim={claim} />
-                ))}
+              <div className="absolute right-3 top-3 z-20 sm:right-5 sm:top-5">
+                <PolicyStatus active={active} />
               </div>
-            )}
-          </Card>
-        );
-      })}
+
+              <div
+                id={`policy-details-${policy.id}`}
+                className={cn('mt-5 border-t border-[#112353]/10 pt-5', expanded ? 'block' : 'hidden')}
+              >
+                <div className="grid gap-3 md:grid-cols-2">
+                  <div className="rounded-2xl border border-white/80 bg-white/70 p-4">
+                    <h4 className="text-sm font-extrabold text-slate-900">Детали полиса</h4>
+                    <dl className="mt-3 space-y-2 text-xs sm:text-sm">
+                      <div className="flex justify-between gap-3">
+                        <dt className="font-semibold text-slate-500">Стоимость устройства</dt>
+                        <dd className="text-right font-extrabold text-slate-900">{formatMoney(policy.productPrice)}</dd>
+                      </div>
+                      <div className="flex justify-between gap-3">
+                        <dt className="font-semibold text-slate-500">Стоимость полиса</dt>
+                        <dd className="text-right font-extrabold text-[#3860BA]">{formatMoney(policy.insurancePrice)}</dd>
+                      </div>
+                      <div className="flex justify-between gap-3">
+                        <dt className="font-semibold text-slate-500">Срок действия</dt>
+                        <dd className="text-right font-extrabold text-slate-900">12 месяцев</dd>
+                      </div>
+                    </dl>
+                  </div>
+
+                  <div className="rounded-2xl border border-white/80 bg-white/70 p-4">
+                    <h4 className="text-sm font-extrabold text-slate-900">Что покрывает защита</h4>
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {INSURANCE_EVENTS.filter((event) => event.isCovered).map((event) => (
+                        <Badge key={event.code} tone="blue" className="whitespace-normal text-[11px]">{event.name}</Badge>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-3 rounded-2xl border border-white/80 bg-white/70 p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h4 className="text-sm font-extrabold text-slate-900">Страховые случаи</h4>
+                    <Badge tone="blue">{policyClaims.length}</Badge>
+                  </div>
+                  {policyClaims.length > 0 ? (
+                    <div className="mt-3 space-y-3">
+                      {policyClaims.map((claim) => <VerdictCard key={claim.id} claim={claim} />)}
+                    </div>
+                  ) : (
+                    <p className="mt-2 text-xs font-medium text-slate-500">По этому устройству страховые случаи ещё не регистрировались.</p>
+                  )}
+                </div>
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+
+      <div className="flex flex-col items-start justify-between gap-4 rounded-[26px] border border-[#D7E2FD] bg-[#E9EEFE] p-5 sm:flex-row sm:items-center sm:px-6">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-[#3860BA] shadow-sm">
+            <ShieldCheck className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="font-extrabold text-slate-900">Новая техника?</p>
+            <p className="mt-0.5 text-xs font-medium text-slate-600">Добавьте устройство и подключите защиту за пару шагов.</p>
+          </div>
+        </div>
+        <Button onClick={onGoCatalog}>
+          Добавить устройство <ArrowRight className="h-4 w-4" />
+        </Button>
+      </div>
     </div>
   );
+}
+
+function PolicyStatus({ active }: { active: boolean }) {
+  if (!active) {
+    return <Badge tone="slate" className="border border-white/80 bg-white/90 px-2.5 py-1.5">Завершён</Badge>;
+  }
+
+  return (
+    <Badge tone="success" className="border border-white/80 bg-white/90 px-2.5 py-1.5">
+      <span className="h-2 w-2 rounded-full bg-[#36A267]" /> Активен
+    </Badge>
+  );
+}
+
+function getPolicyExpiry(createdAt: string): Date | null {
+  const startDate = new Date(createdAt);
+  if (Number.isNaN(startDate.getTime())) return null;
+  const expiryDate = new Date(startDate);
+  expiryDate.setFullYear(expiryDate.getFullYear() + 1);
+  return expiryDate;
+}
+
+function formatDate(date: Date): string {
+  return date.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+function getPolicyTheme(category: string) {
+  if (category === 'Смартфон') {
+    return {
+      card: 'border-[#FFE2C4] bg-gradient-to-br from-[#FFFCF8] via-[#FFF8F0] to-[#FFEAD8]',
+      icon: 'bg-[#FE8B2C] text-white',
+      art: 'bg-[#FFF0DE]',
+    };
+  }
+  if (category === 'Ноутбук') {
+    return {
+      card: 'border-[#D7E2FD] bg-gradient-to-br from-white via-[#F5F7FF] to-[#E9EEFE]',
+      icon: 'bg-[#6595FE] text-white',
+      art: 'bg-[#E9EEFE]',
+    };
+  }
+  return {
+    card: 'border-[#E1DDFB] bg-gradient-to-br from-white via-[#F9F8FF] to-[#EFEDFF]',
+    icon: 'bg-[#3860BA] text-white',
+    art: 'bg-[#ECEBFF]',
+  };
 }
 
 export function VerdictCard({ claim }: { claim: Claim }) {

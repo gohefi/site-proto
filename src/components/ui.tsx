@@ -45,7 +45,7 @@ export function Badge({
   className,
 }: {
   children: ReactNode;
-  tone?: 'slate' | 'emerald' | 'red' | 'amber' | 'blue';
+  tone?: 'slate' | 'emerald' | 'red' | 'amber' | 'blue' | 'success';
   className?: string;
 }) {
   const tones: Record<string, string> = {
@@ -54,6 +54,7 @@ export function Badge({
     red: 'bg-red-100 text-red-700',
     amber: 'bg-[#FFF0DE] text-[#9D5217]',
     blue: 'bg-[#E9EEFE] text-[#284E9C]',
+    success: 'bg-[#E5F6EC] text-[#247A45]',
   };
   return (
     <span className={cn('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold', tones[tone], className)}>
