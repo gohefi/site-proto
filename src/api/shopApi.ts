@@ -362,6 +362,8 @@ export function getApiErrorMessage(error: unknown): string {
     case 'NETWORK_ERROR':
       return 'Не удалось подключиться к магазину. Проверьте доступность Shop API.';
     default:
-      return error.message;
+      return error.status >= 500
+        ? `Shop API временно недоступен (HTTP ${error.status}). Проверьте его доступность и повторите запрос.`
+        : error.message;
   }
 }
