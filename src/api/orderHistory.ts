@@ -1,6 +1,8 @@
 import type { Claim, Policy } from '@/types';
 import { getPolicy, type DemoClaimResponseDto, type OrderDto, type PolicyDto } from './shopApi';
 
+// TODO: Replace this browser-only demo history with a customer-scoped Shop API list endpoint
+// once the backend defines the route and customer ownership/auth contract; do not guess the route here.
 export const ORDER_HISTORY_KEY = 'lispolis-order-history';
 
 export interface StoredCheckout {
