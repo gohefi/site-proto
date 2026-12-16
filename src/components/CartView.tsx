@@ -34,6 +34,18 @@ interface CreatedPolicy {
   premium: number;
 }
 
+// crypto.randomUUID is only available in secure contexts; keep checkout working over http://<IP>.
+function uuidV4(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (character) => {
+    const randomNibble = Math.floor(Math.random() * 16);
+    const value = character === 'x' ? randomNibble : (randomNibble & 0x3) | 0x8;
+    return value.toString(16);
+  });
+}
+
 export function CartView({ onGoCatalog, onGoPolicies }: { onGoCatalog: () => void; onGoPolicies: () => void }) {
   const { items, cartId, remove, setQty, toggleInsurance, clear, cartLoading, cartError } = useCart();
   const { push } = useToast();
@@ -92,7 +104,7 @@ export function CartView({ onGoCatalog, onGoPolicies }: { onGoCatalog: () => voi
     void getValueNarrative(filledCart.id)
       .then(({ narrative }) => setOfferedNarrativeState({ itemsKey, narrative }))
       .catch(() => undefined);
-    const idempotencyKey = `lispolis-${crypto.randomUUID()}`;
+    const idempotencyKey = `lispolis-${uuidV4()}`;
 
     try {
       const result = await checkout({
