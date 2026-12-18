@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getValueNarrative, ShopApiError, type ValueNarrativeResponseDto } from '@/api/shopApi';
 import { ValueNarrativePanel } from './ValueNarrativePanel';
@@ -57,12 +57,62 @@ describe('ValueNarrativePanel', () => {
 
     expect(screen.getByRole('status', { name: 'Загружаем объяснение защиты' })).toBeInTheDocument();
     expect(await screen.findByText(NARRATIVE.narrative.headline)).toBeInTheDocument();
-    expect(screen.getByText('Честные исключения')).toBeInTheDocument();
-    expect(screen.getByText('Кража на улице не покрывается.')).toBeInTheDocument();
+    expect(screen.getByText(/Честные исключения/)).toBeInTheDocument();
+    expect(screen.getByText('Кража на улице не покрывается.')).not.toBeVisible();
     expect(screen.getByText('Уронили телефон').parentElement).toHaveTextContent(/до\s39\s500 ₽/);
+    expect(screen.getByText('80% от цены устройства.')).toBeInTheDocument();
     expect(screen.queryByText(/COVERAGE-1|EXCLUSION-7/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Показать все условия' }));
+    expect(screen.getByText('Кража на улице не покрывается.')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Скрыть подробности' })).toHaveAttribute('aria-expanded', 'true');
     expect(getValueNarrative).toHaveBeenCalledWith('cart-narrative-ui');
     expect(onGoCatalog).not.toHaveBeenCalled();
+  });
+
+  it('limits initial conditions to three highlights and expands the full list on request', async () => {
+    const detailedResponse: ValueNarrativeResponseDto = {
+      narrative: {
+        ...NARRATIVE.narrative,
+        why_it_matters: Array.from({ length: 5 }, (_, index) => ({
+          text: `Польза ${index + 1}`,
+          clause_id: `COVERAGE-${index + 1}`,
+        })),
+        scenarios: Array.from({ length: 5 }, (_, index) => ({
+          risk_code: `RISK_${index + 1}`,
+          title: `Сценарий ${index + 1}`,
+          max_payout_rub: 10_000 + index,
+          text: `Описание сценария ${index + 1}`,
+          clause_id: `COVERAGE-${index + 1}`,
+        })),
+        honest_exclusions: Array.from({ length: 4 }, (_, index) => ({
+          text: `Исключение ${index + 1}`,
+          clause_id: `EXCLUSION-${index + 1}`,
+        })),
+      },
+    };
+    vi.mocked(getValueNarrative).mockResolvedValue(detailedResponse);
+
+    render(
+      <ValueNarrativePanel
+        cartId="cart-narrative-concise"
+        itemCount={1}
+        itemsKey="phone-1:1"
+        offerNarrative={null}
+        onGoCatalog={vi.fn()}
+      />,
+    );
+
+    expect(await screen.findByText('Польза 1')).toBeInTheDocument();
+    expect(screen.getByText('Польза 3')).toBeInTheDocument();
+    expect(screen.queryByText('Польза 4')).not.toBeInTheDocument();
+    expect(screen.getByText('Сценарий 3')).toBeInTheDocument();
+    expect(screen.queryByText('Сценарий 4')).not.toBeInTheDocument();
+    expect(screen.getByText('Исключение 1')).not.toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Показать все условия' }));
+    expect(screen.getByText('Польза 4')).toBeInTheDocument();
+    expect(screen.getByText('Сценарий 4')).toBeInTheDocument();
+    expect(screen.getByText('Исключение 4')).toBeVisible();
   });
 
   it('redirects to the catalog and shows a toast when the API cart no longer exists', async () => {
