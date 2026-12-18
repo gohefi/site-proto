@@ -16,15 +16,15 @@ vi.mock('@/api/shopApi', async (importOriginal) => {
 const NARRATIVE: ValueNarrativeResponseDto = {
   narrative: {
     headline: 'Смартфон защищён за 2 700 ₽ в год',
-    why_it_matters: [{ text: 'При падении — до 39 500 ₽.', clause_id: 'COVERAGE-1' }],
+    why_it_matters: [{ text: 'При падении — до 39 500 ₽ по clause_id=COVERAGE-1.', clause_id: 'COVERAGE-1' }],
     scenarios: [{
       risk_code: 'FALL',
-      title: 'Уронили телефон',
+      title: 'Уронили телефон (риск FALL)',
       max_payout_rub: 39_500,
-      text: '80% от цены устройства.',
+      text: '80% от цены устройства по clause_id=COVERAGE-1.',
       clause_id: 'COVERAGE-1',
     }],
-    honest_exclusions: [{ text: 'Кража на улице не покрывается.', clause_id: 'EXCLUSION-7' }],
+    honest_exclusions: [{ text: 'Кража на улице не покрывается. clause_id=EXCLUSION-7', clause_id: 'EXCLUSION-7' }],
     premium_rub: 2_700,
     coverage_amount_rub: 50_000,
     clause_ids: ['COVERAGE-1', 'EXCLUSION-7'],
@@ -59,9 +59,10 @@ describe('ValueNarrativePanel', () => {
     expect(await screen.findByText(NARRATIVE.narrative.headline)).toBeInTheDocument();
     expect(screen.getByText(/Честные исключения/)).toBeInTheDocument();
     expect(screen.getByText('Кража на улице не покрывается.')).not.toBeVisible();
+    expect(screen.getByText('При падении — до 39 500 ₽.')).toBeInTheDocument();
     expect(screen.getByText('Уронили телефон').parentElement).toHaveTextContent(/до\s39\s500 ₽/);
     expect(screen.getByText('80% от цены устройства.')).toBeInTheDocument();
-    expect(screen.queryByText(/COVERAGE-1|EXCLUSION-7/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/clause_id|COVERAGE-1|EXCLUSION-7|риск FALL/i)).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Показать все условия' }));
     expect(screen.getByText('Кража на улице не покрывается.')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Скрыть подробности' })).toHaveAttribute('aria-expanded', 'true');
