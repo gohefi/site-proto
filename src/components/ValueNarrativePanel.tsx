@@ -30,6 +30,21 @@ const SCENARIO_ICONS: Record<string, typeof Smartphone> = {
   LOSS: PackageX,
 };
 
+function sanitizeNarrativeText(value: string): string {
+  const riskCodes = 'FALL|LIQUID|WATER|MECHANICAL|THEFT_HOME|FIRE|POWER_SURGE|LOSS';
+  return value
+    .replace(/(?:по\s+)?(?:clause_id|coverage_id|exclusion_id|risk_code)\s*(?:[:=]\s*|\s+)[A-Z0-9_-]+\b/gi, ' ')
+    .replace(/\b(?:COVERAGE|EXCLUSION|CLAUSE)[_-]\d+\b/gi, ' ')
+    .replace(
+      new RegExp(`(^|[^A-Za-zА-Яа-яЁё0-9_])(?:риск|risk)(?:_code)?\\s*[:=]?\\s*(?:${riskCodes})\\b`, 'gi'),
+      '$1',
+    )
+    .replace(/\s+([,.;:!?])/g, '$1')
+    .replace(/\(\s*\)|\[\s*\]|\{\s*\}/g, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
 interface LoadState {
   key: string;
   narrative: ValueNarrativeDto | null;
@@ -140,6 +155,20 @@ export function ValueNarrativePanel({
   const stateIsCurrent = state.key === activeKey;
   const currentState = stateIsCurrent ? state : { key: activeKey, narrative: null, error: null, unavailable: false, loading: true };
   const narrative = offerNarrative || currentState.narrative;
+  const headline = narrative ? sanitizeNarrativeText(narrative.headline) : '';
+  const whyItMatters = narrative?.why_it_matters
+    .map((point) => ({ ...point, text: sanitizeNarrativeText(point.text) }))
+    .filter((point) => point.text.length > 0) ?? [];
+  const scenarios = narrative?.scenarios
+    .map((scenario) => ({
+      ...scenario,
+      title: sanitizeNarrativeText(scenario.title),
+      text: sanitizeNarrativeText(scenario.text),
+    }))
+    .filter((scenario) => scenario.title.length > 0 || scenario.text.length > 0) ?? [];
+  const honestExclusions = narrative?.honest_exclusions
+    .map((exclusion) => ({ ...exclusion, text: sanitizeNarrativeText(exclusion.text) }))
+    .filter((exclusion) => exclusion.text.length > 0) ?? [];
   if (stateIsCurrent && !currentState.loading && !narrative && !currentState.error && !currentState.unavailable) return null;
 
   return (
@@ -175,10 +204,10 @@ export function ValueNarrativePanel({
           )}
           {narrative && (
             <div className="space-y-5">
-              <p className="max-w-4xl text-base font-extrabold leading-relaxed text-[#112353] sm:text-lg">{narrative.headline}</p>
-              {narrative.why_it_matters.length > 0 && (
+              {headline && <p className="max-w-4xl text-base font-extrabold leading-relaxed text-[#112353] sm:text-lg">{headline}</p>}
+              {whyItMatters.length > 0 && (
                 <ul className="grid gap-2 sm:grid-cols-2">
-                  {narrative.why_it_matters.slice(0, showAllConditions ? narrative.why_it_matters.length : 3).map((point, index) => (
+                  {whyItMatters.slice(0, showAllConditions ? whyItMatters.length : 3).map((point, index) => (
                     <li key={`${index}-${point.text}`} className="flex gap-2.5 rounded-2xl bg-[#F7F9FF] p-3 text-sm font-medium leading-relaxed text-slate-700">
                       <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E9EEFE] text-[#3860BA]">
                         <Check className="h-3.5 w-3.5" />
@@ -192,7 +221,7 @@ export function ValueNarrativePanel({
               <div>
                 <h3 className="mb-2.5 text-sm font-extrabold text-slate-800">Примеры защиты</h3>
                 <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
-                  {narrative.scenarios.slice(0, showAllConditions ? narrative.scenarios.length : 3).map((scenario, index) => {
+                  {scenarios.slice(0, showAllConditions ? scenarios.length : 3).map((scenario, index) => {
                     const Icon = SCENARIO_ICONS[scenario.risk_code] || ShieldCheck;
                     return (
                       <article key={`${scenario.risk_code}-${index}`} className="rounded-2xl border border-[#D7E2FD] bg-[#F8FAFF] p-3.5">
@@ -204,7 +233,7 @@ export function ValueNarrativePanel({
                     );
                   })}
                 </div>
-                {narrative.scenarios.length === 0 && (
+                {scenarios.length === 0 && (
                   <p className="rounded-2xl bg-[#F8FAFF] p-3 text-sm font-medium text-slate-500">Подробности по сценариям пока не указаны.</p>
                 )}
               </div>
@@ -219,11 +248,11 @@ export function ValueNarrativePanel({
               >
                 <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-extrabold text-amber-950">
                   <AlertTriangle className="h-4 w-4 shrink-0 text-amber-700" />
-                  Честные исключения ({narrative.honest_exclusions.length})
+                  Честные исключения ({honestExclusions.length})
                 </summary>
-                {narrative.honest_exclusions.length > 0 ? (
+                {honestExclusions.length > 0 ? (
                   <ul className="mt-2 space-y-2">
-                    {narrative.honest_exclusions.slice(0, showAllConditions ? narrative.honest_exclusions.length : 2).map((exclusion, index) => (
+                    {honestExclusions.slice(0, showAllConditions ? honestExclusions.length : 2).map((exclusion, index) => (
                       <li key={`${index}-${exclusion.text}`} className="flex gap-2 text-xs font-medium leading-relaxed text-amber-950">
                         <CircleHelp className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-700" /> {exclusion.text}
                       </li>
